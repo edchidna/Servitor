@@ -5357,9 +5357,6 @@ client.on(Events.InteractionCreate, async (interaction) => {
 
         const submittedAtMs = Date.now();
         const doubleSagaEligible = await doubleSagaDatabase.isActiveAt(submittedAtMs, interaction.guild.id);
-        const pointMultiplier = doubleSagaEligible ? 2 : 1;
-        const packBonus = participants.length > 1 ? 1 : 0;
-
         const {
           basePoints,
           bonusPoints,
