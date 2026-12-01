@@ -229,6 +229,8 @@ async function initializeDoubleSagaSchema() {
     await addColumnIfMissing('reports', 'double_saga_eligible', 'INTEGER NOT NULL DEFAULT 0');
     await addColumnIfMissing('ordeal_submissions', 'double_saga_eligible', 'INTEGER NOT NULL DEFAULT 0');
     await addColumnIfMissing('ordeal_submissions', 'waves_completed', 'INTEGER NOT NULL DEFAULT 0');
+    await addColumnIfMissing('ordeal_submissions', 'pvp_game_mode', 'TEXT');
+    await addColumnIfMissing('ordeal_submissions', 'pvp_result', 'TEXT');
 
     await tx.execute(`
       CREATE INDEX IF NOT EXISTS idx_double_saga_event_window
