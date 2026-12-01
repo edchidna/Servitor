@@ -145,6 +145,11 @@ The main bot checks its required variables at startup. The command deployment sc
 | `HUNT_FOR_THE_WULFEN_ROLE_ID` | Wulfen Savior role granted to approved challenge completers |
 | `SHADOW_WOLF_ROLE_ID` | Shadow Wolf role granted to approved challenge completers |
 | `MAELSTROM_SURVIVOR_ROLE_ID` | Maelstrom Survivor role granted to approved challenge completers |
+| `UNNATURAL_AWAKENING_ROLE_ID` | Wulf’s Spear role for The Unnatural Awakening |
+| `ECHOES_OF_THE_OVERCLOCK_ROLE_ID` | Iron Reclamation role for Echoes of the Overclock |
+| `HOWLING_RETRIBUTION_ROLE_ID` | Warbringer’s Heralds role for The Howling Retribution |
+| `LAST_TRAIN_TO_OBLIVION_ROLE_ID` | Hunt Master’s Gambit role for The Last Train to Oblivion |
+| `RELIC_WITHOUT_A_SAGA_ROLE_ID` | Oathkeeper role for The Relic Without a Saga |
 
 A Hunt without its configured reward role is not available for selection. The legacy `LONE_WOLF_ROLE_ID` and `DOUBLE_TROUBLE_ROLE_ID` variables are no longer used.
 
@@ -172,6 +177,13 @@ ADMIN_ROLE_ID=YOUR_ADMIN_ROLE_ID
 NCO_ROLE_ID=YOUR_NCO_ROLE_ID
 IRON_WOLVES_ROLE_ID=YOUR_IRON_WOLVES_ROLE_ID
 PACK_BROTHER_ROLE_ID=1572246418679271424
+
+# Hunt reward roles
+UNNATURAL_AWAKENING_ROLE_ID=1575501256036974623
+ECHOES_OF_THE_OVERCLOCK_ROLE_ID=1575501812155416586
+HOWLING_RETRIBUTION_ROLE_ID=1575717210679418930
+LAST_TRAIN_TO_OBLIVION_ROLE_ID=1575722202622599198
+RELIC_WITHOUT_A_SAGA_ROLE_ID=1576983807620292639
 UNPROVEN_ROLE_ID=YOUR_UNPROVEN_ROLE_ID
 
 TRIAL_PANEL_CHANNEL_ID=YOUR_TRIAL_PANEL_CHANNEL_ID
@@ -461,7 +473,7 @@ Double Saga applies to Operations, Stratagems, Siege, PVP, and Hunts. It doubles
 
 Hunts are a separate challenge-completion workflow with their own review channel and reward roles. They remain separate from regular AAR submissions.
 
-All four Hunts award Saga Points to every registered participant after approval. The usual +1 Pack Bonus applies when more than one participant is registered. Only actual challenge completers receive the challenge-specific Discord reward role.
+All nine Hunts award Saga Points to every registered participant after approval. The usual +1 Pack Bonus applies when more than one participant is registered. Only actual challenge completers receive the challenge-specific Discord reward role.
 
 ### Configured challenges
 
@@ -471,6 +483,11 @@ All four Hunts award Saga Points to every registered participant after approval.
 | The Hunt for The Wulfen | Stratagems | Absolute | `HUNT_FOR_THE_WULFEN_ROLE_ID` |
 | The Shadow Wolf | Stratagems | Absolute | `SHADOW_WOLF_ROLE_ID` |
 | The Battle of Maelstrom’s Maw | Stratagems | Absolute | `MAELSTROM_SURVIVOR_ROLE_ID` |
+| The Unnatural Awakening | Stratagems | Absolute | `UNNATURAL_AWAKENING_ROLE_ID` |
+| Echoes of the Overclock | Stratagems | Absolute | `ECHOES_OF_THE_OVERCLOCK_ROLE_ID` |
+| The Howling Retribution | PVP | Not applicable | `HOWLING_RETRIBUTION_ROLE_ID` |
+| The Last Train to Oblivion | Stratagems | Absolute | `LAST_TRAIN_TO_OBLIVION_ROLE_ID` |
+| The Relic Without a Saga | Stratagems | Absolute | `RELIC_WITHOUT_A_SAGA_ROLE_ID` |
 
 A Hunt is selectable only when its corresponding reward role is configured.
 
@@ -479,7 +496,8 @@ A Hunt is selectable only when its corresponding reward role is configured.
 The multi-step workflow collects challenge completers, additional Pack Members, challenge details, and evidence. The submitter is automatically included as a participant.
 
 - The Siege of Fenris collects the number of waves completed.
-- The other three Hunts collect Gene Seed (Yes/No) and Armoury Data (0–3).
+- Stratagems Hunts collect Gene Seed (Yes/No) and Armoury Data (0–3).
+- The PVP Hunt collects a PVP game mode and match result (Victory/Defeat).
 - One to six evidence files are required (10 MB maximum per file).
 - A squad contains between one and three unique participants. Challenge completers must be included among the participants.
 
@@ -489,11 +507,17 @@ The Siege of Fenris uses the Absolute Siege calculation:
 
 `floor(waves completed / 5) × 5 + Pack Bonus`
 
-The other three Hunts use the Absolute Stratagems calculation:
+The Stratagems Hunts use the Absolute Stratagems calculation:
 
 `6 + Gene Seed bonus + (Armoury Data × 0.5) + Pack Bonus`
 
-Each completed five-wave milestone awards 5 base points. Gene Seed Yes awards +1 point. Each Armoury Data awards +0.5 points. The Pack Bonus is +1 when the squad has more than one participant.
+The Howling Retribution uses the regular PVP calculation:
+
+- Victory: 3 base points.
+- Defeat: 1 base point.
+- Pack Bonus: +1 when the squad has more than one participant.
+
+Double Saga doubles base and resource/match points, but does not double the Pack Bonus. Each completed five-wave milestone in The Siege of Fenris awards 5 base points.
 
 When Double Saga is active at submission time, the eligible base and resource bonus components are doubled. The Pack Bonus is not doubled. Eligibility is saved with the submission, so a Hunt submitted during Double Saga keeps its doubled points if it is approved after the event expires.
 
