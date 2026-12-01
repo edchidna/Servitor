@@ -674,7 +674,12 @@ const requiredVariables = [
   'NCO_REVIEW_CHANNEL_ID',
   'ADMIN_ROLE_ID',
   'NCO_ROLE_ID',
-  'IRON_WOLVES_ROLE_ID'
+  'IRON_WOLVES_ROLE_ID',
+  'UNNATURAL_AWAKENING_ROLE_ID',
+  'ECHOES_OF_THE_OVERCLOCK_ROLE_ID',
+  'HOWLING_RETRIBUTION_ROLE_ID',
+  'LAST_TRAIN_TO_OBLIVION_ROLE_ID',
+  'RELIC_WITHOUT_A_SAGA_ROLE_ID'
 ];
 
 for (const variable of requiredVariables) {
@@ -739,6 +744,46 @@ const ordeals = [
     gameMode: 'Stratagems',
     difficulty: 'Absolute',
     rewardRoleId: process.env.MAELSTROM_SURVIVOR_ROLE_ID
+  },
+  {
+    key: 'unnatural_awakening',
+    name: 'The Unnatural Awakening',
+    description: 'Complete The Unnatural Awakening challenge.',
+    gameMode: 'Stratagems',
+    difficulty: 'Absolute',
+    rewardRoleId: process.env.UNNATURAL_AWAKENING_ROLE_ID
+  },
+  {
+    key: 'echoes_of_the_overclock',
+    name: 'Echoes of the Overclock',
+    description: 'Complete Echoes of the Overclock challenge.',
+    gameMode: 'Stratagems',
+    difficulty: 'Absolute',
+    rewardRoleId: process.env.ECHOES_OF_THE_OVERCLOCK_ROLE_ID
+  },
+  {
+    key: 'howling_retribution',
+    name: 'The Howling Retribution',
+    description: 'Complete The Howling Retribution challenge.',
+    gameMode: 'PVP',
+    difficulty: 'Not Applicable',
+    rewardRoleId: process.env.HOWLING_RETRIBUTION_ROLE_ID
+  },
+  {
+    key: 'last_train_to_oblivion',
+    name: 'The Last Train to Oblivion',
+    description: 'Complete The Last Train to Oblivion challenge.',
+    gameMode: 'Stratagems',
+    difficulty: 'Absolute',
+    rewardRoleId: process.env.LAST_TRAIN_TO_OBLIVION_ROLE_ID
+  },
+  {
+    key: 'relic_without_a_saga',
+    name: 'The Relic Without a Saga',
+    description: 'Complete The Relic Without a Saga challenge.',
+    gameMode: 'Stratagems',
+    difficulty: 'Absolute',
+    rewardRoleId: process.env.RELIC_WITHOUT_A_SAGA_ROLE_ID
   }
 ];
 
@@ -1291,18 +1336,31 @@ function createOrdealModal(ordeal) {
             .setRequired(true)
         )
     ]
-    : [
-      createStringSelector(
-        'ordeal_gene_seed',
-        'Gene Seed',
-        ['Yes', 'No']
-      ),
-      createStringSelector(
-        'ordeal_armoury_data',
-        'Armoury Data',
-        ['0', '1', '2', '3']
-      )
-    ];
+    : ordeal.gameMode === 'PVP'
+      ? [
+        createStringSelector(
+          'ordeal_pvp_game_mode',
+          'PVP Game Mode',
+          pvpGameModes
+        ),
+        createStringSelector(
+          'ordeal_pvp_result',
+          'Match Result',
+          Object.keys(pvpResultPoints)
+        )
+      ]
+      : [
+        createStringSelector(
+          'ordeal_gene_seed',
+          'Gene Seed',
+          ['Yes', 'No']
+        ),
+        createStringSelector(
+          'ordeal_armoury_data',
+          'Armoury Data',
+          ['0', '1', '2', '3']
+        )
+      ];
 
   return new ModalBuilder()
     .setCustomId(`ordeal_submit_${ordeal.key}`)
@@ -1729,10 +1787,17 @@ function buildOrdealReviewContainer({
       : []),
     ...(submission.game_mode === 'Siege'
       ? [`**Waves Completed:** ${submission.waves_completed ?? 'Not specified'}`]
-      : [
-        `**Gene Seed:** ${submission.gene_seed ?? 'Not specified'}`,
-        `**Armoury Data:** ${submission.armoury_data ?? 'Not specified'}`
-      ]),
+      : submission.game_mode === 'PVP'
+        ? [
+          `**PVP Game Mode:** ${submission.pvp_game_mode ?? 'Not specified'}`,
+          `**Result:** ${submission.pvp_result ?? 'Not specified'}`,
+          `**Base PVP Points:** ${formatAarPoints(Number(submission.base_points || 0))}`,
+          `**Pack Bonus:** +${formatAarPoints(Number(submission.bonus_points || 0))}`
+        ]
+        : [
+          `**Gene Seed:** ${submission.gene_seed ?? 'Not specified'}`,
+          `**Armoury Data:** ${submission.armoury_data ?? 'Not specified'}`
+        ]),
     `**Saga Points:** ${formatAarPoints(Number(submission.total_points || 0))} per participant`
   ].join('\n');
 
@@ -4947,6 +5012,13 @@ client.on(Events.InteractionCreate, async (interaction) => {
         : '0';
       const wavesCompleted = Number(wavesInput);
 
+      const pvpGameMode = ordeal.gameMode === 'PVP'
+        ? interaction.fields.getStringSelectValues('ordeal_pvp_game_mode')[0]
+        : null;
+      const pvpResult = ordeal.gameMode === 'PVP'
+        ? interaction.fields.getStringSelectValues('ordeal_pvp_result')[0]
+        : null;
+
       const completerIds = [
         ...new Set(workflow.completerIds || [])
       ];
@@ -5088,6 +5160,20 @@ client.on(Events.InteractionCreate, async (interaction) => {
       ) {
         await interaction.reply({
           content: 'Enter a valid positive whole number of waves completed.',
+          flags: MessageFlags.Ephemeral
+        });
+        return;
+      }
+
+      if (
+        gameMode === 'PVP' &&
+        (
+          !pvpGameModes.includes(pvpGameMode) ||
+          !Object.prototype.hasOwnProperty.call(pvpResultPoints, pvpResult)
+        )
+      ) {
+        await interaction.reply({
+          content: 'Select a valid PVP game mode and match result.',
           flags: MessageFlags.Ephemeral
         });
         return;
@@ -5275,7 +5361,9 @@ client.on(Events.InteractionCreate, async (interaction) => {
 
         const basePoints = gameMode === 'Siege'
           ? Math.floor(wavesCompleted / 5) * 5 * pointMultiplier
-          : 6 * pointMultiplier;
+          : gameMode === 'PVP'
+            ? pvpResultPoints[pvpResult] * pointMultiplier
+            : 6 * pointMultiplier;
 
         const resourceBonus = gameMode === 'Stratagems'
           ? ((geneSeed === 'Yes' ? 1 : 0) + (armouryData * 0.5)) * pointMultiplier
@@ -5292,6 +5380,8 @@ client.on(Events.InteractionCreate, async (interaction) => {
           difficulty,
           rewardRoleId: ordeal.rewardRoleId,
           operationName,
+          pvpGameMode,
+          pvpResult,
           completers: completerIds,
           participants,
           geneSeed,
