@@ -10,6 +10,7 @@ const {
 } = require('./feature-database-schemas');
 const aarDatabase = require('./aar-database-turso');
 const ordealDatabase = require('./ordeal-database-turso');
+const { calculateHuntPoints } = require('./hunt-scoring');
 const sagaDatabase = require('./saga-database-turso');
 const doubleSagaDatabase = require('./double-saga-database-turso');
 const memberDatabase = require('./member-database-turso');
@@ -5359,18 +5360,19 @@ client.on(Events.InteractionCreate, async (interaction) => {
         const pointMultiplier = doubleSagaEligible ? 2 : 1;
         const packBonus = participants.length > 1 ? 1 : 0;
 
-        const basePoints = gameMode === 'Siege'
-          ? Math.floor(wavesCompleted / 5) * 5 * pointMultiplier
-          : gameMode === 'PVP'
-            ? pvpResultPoints[pvpResult] * pointMultiplier
-            : 6 * pointMultiplier;
-
-        const resourceBonus = gameMode === 'Stratagems'
-          ? ((geneSeed === 'Yes' ? 1 : 0) + (armouryData * 0.5)) * pointMultiplier
-          : 0;
-
-        const bonusPoints = resourceBonus + packBonus;
-        const totalPoints = basePoints + bonusPoints;
+        const {
+          basePoints,
+          bonusPoints,
+          totalPoints
+        } = calculateHuntPoints({
+          gameMode,
+          wavesCompleted,
+          geneSeed,
+          armouryData,
+          pvpResult,
+          participantCount: participants.length,
+          doubleSagaEligible
+        });
 
         submissionId = await ordealDatabase.createSubmission({
           submitterId: interaction.user.id,
