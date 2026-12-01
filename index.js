@@ -5477,8 +5477,14 @@ client.on(Events.InteractionCreate, async (interaction) => {
           game_mode: gameMode,
           difficulty,
           operation_name: operationName,
+          pvp_game_mode: pvpGameMode,
+          pvp_result: pvpResult,
+          waves_completed: wavesCompleted,
           gene_seed: geneSeed,
           armoury_data: armouryData,
+          base_points: basePoints,
+          bonus_points: bonusPoints,
+          total_points: totalPoints,
           suspicious_flag: suspiciousFlag,
           reward_role_id: ordeal.rewardRoleId
         };
