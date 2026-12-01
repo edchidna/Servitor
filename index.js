@@ -1151,6 +1151,14 @@ const pvpGameModes = [
   'Helbrute Onslaught'
 ];
 
+// Hunt PVP challenges intentionally exclude Helbrute Onslaught.
+// Keep the regular PVP AAR game-mode list unchanged.
+const huntPvpGameModes = [
+  'Capture and Control',
+  'Seize Ground',
+  'Annihilation'
+];
+
 const pvpResultPoints = {
   'Victory': 3,
   'Defeat': 1
@@ -1337,7 +1345,7 @@ function createOrdealModal(ordeal) {
         createStringSelector(
           'ordeal_pvp_game_mode',
           'PVP Game Mode',
-          pvpGameModes
+          huntPvpGameModes
         ),
         createStringSelector(
           'ordeal_pvp_result',
@@ -5164,7 +5172,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
       if (
         gameMode === 'PVP' &&
         (
-          !pvpGameModes.includes(pvpGameMode) ||
+          !huntPvpGameModes.includes(pvpGameMode) ||
           !Object.prototype.hasOwnProperty.call(pvpResultPoints, pvpResult)
         )
       ) {
