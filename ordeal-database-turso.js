@@ -36,17 +36,18 @@ async function createSubmission(data) {
     const result = await tx.execute({
       sql: `INSERT INTO ordeal_submissions (
               submitter_id, challenge_key, challenge_name, game_mode,
-              difficulty, reward_role_id, operation_name,
-              challenge_completers, participants, gene_seed, armoury_data,
+              difficulty, reward_role_id, operation_name, pvp_game_mode,
+              pvp_result, challenge_completers, participants, gene_seed, armoury_data,
               waves_completed, base_points, bonus_points, total_points,
               double_saga_eligible, suspicious_flag, suspicious_details, status
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')`,
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')`,
       args: [
         data.submitterId, data.challengeKey, data.challengeName,
         data.gameMode, data.difficulty, data.rewardRoleId,
-        data.operationName, JSON.stringify(data.completers),
-        JSON.stringify(data.participants), data.geneSeed, data.armouryData,
+        data.operationName, data.pvpGameMode, data.pvpResult,
+        JSON.stringify(data.completers), JSON.stringify(data.participants),
+        data.geneSeed, data.armouryData,
         data.wavesCompleted || 0, data.basePoints, data.bonusPoints,
         data.totalPoints, data.doubleSagaEligible ? 1 : 0,
         data.suspiciousFlag, JSON.stringify(data.suspiciousDetails)
