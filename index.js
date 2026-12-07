@@ -6670,6 +6670,13 @@ await ordealDatabase.attachReviewMessage(submissionId, reviewMessage.id);
 
     console.error('Interaction error:', error);
 
+    if (error?.code === 10062) {
+      console.warn(
+        'Discord interaction expired before a response could be completed; skipping fallback response.'
+      );
+      return;
+    }
+
     if (interaction.isRepliable()) {
       if (interaction.deferred) {
         await interaction.editReply({
