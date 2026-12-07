@@ -37,6 +37,7 @@ async function main() {
 
   const sandbox = {
     sharp,
+    Resvg: require('@resvg/resvg-js').Resvg,
     renderSagaHistorySvg,
     Buffer,
     console,
