@@ -94,11 +94,18 @@ const difficultyValues = {
   Lethal: 4,
   Absolute: 5
 };
+const difficultyPointsStart = source.indexOf('const difficultyPoints = {');
+const difficultyPointsEnd = source.indexOf('};', difficultyPointsStart);
+assert.notEqual(difficultyPointsStart, -1, 'Could not find Operations difficulty points.');
+assert.notEqual(difficultyPointsEnd, -1, 'Could not find the end of Operations difficulty points.');
+const operationsDifficultySource = source.slice(
+  difficultyPointsStart,
+  difficultyPointsEnd
+);
 assert.deepEqual(
   Object.fromEntries(
-    [...source.matchAll(/'([^']+)': ([1-5]),?/g)]
+    [...operationsDifficultySource.matchAll(/'([^']+)': ([1-5]),?/g)]
       .map(match => [match[1], Number(match[2])])
-      .filter(([name]) => Object.hasOwn(difficultyValues, name))
   ),
   difficultyValues
 );
