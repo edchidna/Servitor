@@ -6017,6 +6017,10 @@ await ordealDatabase.attachReviewMessage(submissionId, reviewMessage.id);
       // CALCULATE PROVISIONAL POINTS
       // ------------------------------------
 
+      await interaction.deferReply({
+        flags: MessageFlags.Ephemeral
+      });
+
       const doubleSagaEligible = await doubleSagaDatabase.isActiveAt(Date.now(), interaction.guild.id);
       const pointMultiplier = doubleSagaEligible ? 2 : 1;
       const basePoints = difficultyPoints[selectedDifficulty] * pointMultiplier;
@@ -6044,10 +6048,6 @@ await ordealDatabase.attachReviewMessage(submissionId, reviewMessage.id);
         geneSeed,
         armouryData
       };
-
-      await interaction.deferReply({
-        flags: MessageFlags.Ephemeral
-      });
 
       const reportId = await aarDatabase.createAarReport({
         submitterId: interaction.user.id,
@@ -6225,6 +6225,10 @@ await ordealDatabase.attachReviewMessage(submissionId, reviewMessage.id);
       // CALCULATE PROVISIONAL POINTS
       // ------------------------------------
 
+      await interaction.deferReply({
+        flags: MessageFlags.Ephemeral
+      });
+
       const doubleSagaEligible = await doubleSagaDatabase.isActiveAt(Date.now(), interaction.guild.id);
       const pointMultiplier = doubleSagaEligible ? 2 : 1;
       const basePoints = stratagemDifficultyPoints[difficulty] * pointMultiplier;
@@ -6244,10 +6248,6 @@ await ordealDatabase.attachReviewMessage(submissionId, reviewMessage.id);
         geneSeed,
         armouryData
       };
-
-      await interaction.deferReply({
-        flags: MessageFlags.Ephemeral
-      });
 
       const reportId = await aarDatabase.createAarReport({
         submitterId: interaction.user.id,
@@ -6405,6 +6405,10 @@ await ordealDatabase.attachReviewMessage(submissionId, reviewMessage.id);
         return;
       }
 
+      await interaction.deferReply({
+        flags: MessageFlags.Ephemeral
+      });
+
       const doubleSagaEligible = await doubleSagaDatabase.isActiveAt(Date.now(), interaction.guild.id);
       const pointMultiplier = doubleSagaEligible ? 2 : 1;
       const basePoints = pvpResultPoints[result] * pointMultiplier;
@@ -6415,10 +6419,6 @@ await ordealDatabase.attachReviewMessage(submissionId, reviewMessage.id);
         pvpGameMode,
         result
       };
-
-      await interaction.deferReply({
-        flags: MessageFlags.Ephemeral
-      });
 
       const reportId = await aarDatabase.createAarReport({
         submitterId: interaction.user.id,
@@ -6602,6 +6602,10 @@ await ordealDatabase.attachReviewMessage(submissionId, reviewMessage.id);
 
       const countedWaves = Math.floor(waves / 5) * 5;
       const completedWaveGroups = Math.floor(waves / 5);
+      await interaction.deferReply({
+        flags: MessageFlags.Ephemeral
+      });
+
       const doubleSagaEligible = await doubleSagaDatabase.isActiveAt(Date.now(), interaction.guild.id);
       const pointMultiplier = doubleSagaEligible ? 2 : 1;
       const basePoints =
@@ -6618,10 +6622,6 @@ await ordealDatabase.attachReviewMessage(submissionId, reviewMessage.id);
         difficulty,
         waves
       };
-
-      await interaction.deferReply({
-        flags: MessageFlags.Ephemeral
-      });
 
       const reportId = await aarDatabase.createAarReport({
         submitterId: interaction.user.id,
