@@ -187,3 +187,27 @@ assert.throws(
   /Invalid Operations squad member selection/
 );
 console.log('Participant limit, uniqueness, and automatic submitter inclusion verified.');
+
+const doubleSagaQueryPattern =
+  /const doubleSagaEligible = await doubleSagaDatabase\.isActiveAt\(Date\.now\(\), interaction\.guild\.id\);/g;
+const doubleSagaQueries = [...source.matchAll(doubleSagaQueryPattern)];
+assert.equal(
+  doubleSagaQueries.length,
+  4,
+  'Expected the four AAR modal handlers to check Double Saga eligibility.'
+);
+
+for (const query of doubleSagaQueries) {
+  const precedingCode = source.slice(
+    Math.max(0, query.index - 180),
+    query.index
+  );
+
+  assert.match(
+    precedingCode,
+    /await interaction\.deferReply\(\{\s*flags: MessageFlags\.Ephemeral\s*\}\);\s*$/,
+    'Each AAR modal must acknowledge Discord before checking Turso.'
+  );
+}
+
+console.log('All four AAR modal handlers acknowledge Discord before remote Double Saga checks.');
