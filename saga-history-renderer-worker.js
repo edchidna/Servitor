@@ -5,11 +5,21 @@ const { parentPort, workerData } = require('worker_threads');
 const { Resvg } = require('@resvg/resvg-js');
 
 try {
-  if (!workerData || typeof workerData.svg !== 'string') {
+  if (
+    !workerData ||
+    (
+      typeof workerData.svg !== 'string' &&
+      !(workerData.svg instanceof Uint8Array)
+    )
+  ) {
     throw new TypeError('Saga History SVG was not provided to the rendering worker.');
   }
 
-  const renderer = new Resvg(workerData.svg, {
+  const svgInput = typeof workerData.svg === 'string'
+    ? workerData.svg
+    : Buffer.from(workerData.svg);
+
+  const renderer = new Resvg(svgInput, {
     font: {
       fontFiles: [
         path.join(
