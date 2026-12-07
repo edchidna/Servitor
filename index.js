@@ -3198,6 +3198,10 @@ client.on(
 // ==========================================
 
 client.on(Events.InteractionCreate, async (interaction) => {
+  console.log(
+    `[Interaction Received] id=${interaction.id} type=${interaction.type} command=${interaction.commandName || 'n/a'} customId=${interaction.customId || 'n/a'}`
+  );
+
   try {
     // UNPROVEN TRIAL INTERACTIONS
     if (await trial.handleTrialPanelInteraction(interaction)) return;
@@ -3905,10 +3909,14 @@ client.on(Events.InteractionCreate, async (interaction) => {
       }
 
       if (interaction.commandName === 'ping') {
+        console.log(`[Ping] Handler reached for interaction ${interaction.id}. Attempting response.`);
+
         await interaction.reply({
           content: 'Pong! Space Marine 2 AAR Bot is working.',
           flags: MessageFlags.Ephemeral
         });
+
+        console.log(`[Ping] Response sent successfully for interaction ${interaction.id}.`);
 
         return;
       }
