@@ -16,7 +16,7 @@ const doubleSagaDatabase = require('./double-saga-database-turso');
 const memberDatabase = require('./member-database-turso');
 const keep_alive = require('./keep_alive.js');
 const sharp = require('sharp');
-const { Resvg } = require('@resvg/resvg-js');
+const { renderSagaHistorySvg } = require('./saga-history-renderer');
 const { refreshLeaderboard } = require('./leaderboard');
 const trial = require('./trial');
 const honor = require('./honor');
@@ -299,16 +299,7 @@ async function createSagaHistoryCard({
         </svg>
       `);
 
-        const countBuffer = Buffer.from(
-          new Resvg(countSvg, {
-            font: {
-              fontFiles: [
-                path.join(__dirname, 'assets', 'fonts', 'PirataOne-Regular.ttf')
-              ],
-              loadSystemFonts: true
-            }
-          }).render().asPng()
-        );
+        const countBuffer = await renderSagaHistorySvg(countSvg);
 
         fangIconLayers.push({
           input: countBuffer,
@@ -565,23 +556,7 @@ async function createSagaHistoryCard({
     `);
   }
 
-  const cardRenderer = new Resvg(cardSvg, {
-    font: {
-      fontFiles: [
-        require('path').join(
-          __dirname,
-          'assets',
-          'fonts',
-          'PirataOne-Regular.ttf'
-        )
-      ],
-      loadSystemFonts: true
-    }
-  });
-
-  const cardDesign = Buffer.from(
-    cardRenderer.render().asPng()
-  );
+  const cardDesign = await renderSagaHistorySvg(cardSvg);
 
   return sharp(darkenedBackground, {
     limitInputPixels: width * height
