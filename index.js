@@ -16,6 +16,7 @@ const doubleSagaDatabase = require('./double-saga-database-turso');
 const memberDatabase = require('./member-database-turso');
 const keep_alive = require('./keep_alive.js');
 const sharp = require('sharp');
+const { Resvg } = require('@resvg/resvg-js');
 const { renderSagaHistorySvg } = require('./saga-history-renderer');
 const { refreshLeaderboard } = require('./leaderboard');
 const trial = require('./trial');
@@ -299,7 +300,16 @@ async function createSagaHistoryCard({
         </svg>
       `);
 
-        const countBuffer = await renderSagaHistorySvg(countSvg);
+        const countBuffer = Buffer.from(
+          new Resvg(countSvg, {
+            font: {
+              fontFiles: [
+                path.join(__dirname, 'assets', 'fonts', 'PirataOne-Regular.ttf')
+              ],
+              loadSystemFonts: true
+            }
+          }).render().asPng()
+        );
 
         fangIconLayers.push({
           input: countBuffer,
