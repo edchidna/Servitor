@@ -1,0 +1,41 @@
+name: Servitor fixed branch validation
+
+on:
+  push:
+    branches:
+      - servitor-1-12-26-fixed
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out fixed branch
+        uses: actions/checkout@v4
+        with:
+          ref: servitor-1-12-26-fixed
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Check JavaScript syntax
+        run: npm run check:syntax
+
+      - name: Run local persistence regression tests
+        run: npm run test:libsql
+
+      - name: Run Operations modal workflow regression test
+        run: npm run test:operations-modal
+
+      - name: Render Saga History test card using worker thread
+        run: node test-saga-history-card.js
