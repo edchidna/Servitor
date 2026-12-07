@@ -4,8 +4,14 @@ const path = require('path');
 const { Worker } = require('worker_threads');
 
 function renderSagaHistorySvg(svg) {
-  if (typeof svg !== 'string') {
-    return Promise.reject(new TypeError('Saga History SVG must be a string.'));
+  if (
+    typeof svg !== 'string' &&
+    !Buffer.isBuffer(svg) &&
+    !(svg instanceof Uint8Array)
+  ) {
+    return Promise.reject(
+      new TypeError('Saga History SVG must be text or a byte buffer.')
+    );
   }
 
   return new Promise((resolve, reject) => {
