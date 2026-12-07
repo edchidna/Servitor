@@ -3,6 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const sharp = require('sharp');
+const { renderSagaHistorySvg } = require('./saga-history-renderer');
 
 async function main() {
   const indexPath = path.join(__dirname, 'index.js');
@@ -36,7 +37,7 @@ async function main() {
 
   const sandbox = {
     sharp,
-    Resvg: require('@resvg/resvg-js').Resvg,
+    renderSagaHistorySvg,
     Buffer,
     console,
     __dirname,
