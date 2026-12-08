@@ -25,6 +25,15 @@ const database = require('./turso-database');
 
 // Prevent simultaneous Trial reviews of the same submission.
 const processingTrialReviews = new Set();
+
+// Do not issue another interaction response immediately after Discord returns HTTP 429.
+function isDiscordRateLimitError(error) {
+    return (
+        Number(error?.status) === 429 ||
+        Number(error?.statusCode) === 429 ||
+        Number(error?.httpStatus) === 429
+    );
+}
 const { refreshLeaderboard } = require('./leaderboard');
 
 // ==========================================
@@ -954,6 +963,13 @@ async function handleTrialSubmission(interaction) {
                     alertError
                 );
             }
+        }
+
+        if (isDiscordRateLimitError(error)) {
+            console.warn(
+                'Discord returned HTTP 429 during Trial submission; skipping the fallback interaction response to avoid another rate-limited request.'
+            );
+            return true;
         }
 
         const errorMessage =
