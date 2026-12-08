@@ -6794,9 +6794,9 @@ client.rest.on('restDebug', (message) => {
   // REST debug messages are useful for seeing queue and rate-limit waits.
   // Redact URL-like strings and authorization credentials defensively.
   const safeMessage = String(message)
-    .replace(/https?:\\/\\/[^\\s]+/gi, '[REDACTED_URL]')
-    .replace(/(Bot|Bearer)\\s+[^\\s]+/gi, '$1 [REDACTED]')
-    .replace(/\\/interactions\\/\\d+\\/[^/\\s]+/g, '/interactions/[ID]/[TOKEN]');
+    .replace(/https?:\/\/[^\s]+/gi, '[REDACTED_URL]')
+    .replace(/(Bot|Bearer)\s+[^\s]+/gi, '$1 [REDACTED]')
+    .replace(/\/interactions\/\d+\/[^/\s]+/g, '/interactions/[ID]/[TOKEN]');
 
   console.log('[Discord REST Debug]', safeMessage);
 });
