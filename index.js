@@ -6828,25 +6828,50 @@ async function startServitor() {
 
   console.log('[Startup] All database schemas are ready.');
 
-  // Check basic HTTPS reachability to Discord's public Gateway endpoint
-  // before asking discord.js to establish its Gateway session.
-  console.log('[Startup] Testing HTTPS access to Discord Gateway API...');
+  // Test the authenticated Gateway API before discord.js attempts its login.
+  // Never log the bot token or the Authorization header.
+  console.log('[Startup] Testing authenticated access to Discord Gateway API...');
+  let gatewayResponse;
+
   try {
-    const gatewayResponse = await fetch('https://discord.com/api/v10/gateway', {
+    gatewayResponse = await fetch('https://discord.com/api/v10/gateway/bot', {
+      method: 'GET',
+      headers: {
+        Authorization: `Bot ${process.env.DISCORD_TOKEN}`
+      },
       signal: AbortSignal.timeout(15000)
     });
-    const gatewayBody = await gatewayResponse.text();
-    console.log(
-      `[Startup] Discord Gateway API test: HTTP ${gatewayResponse.status}; response: ${gatewayBody.slice(0, 500)}`
-    );
   } catch (error) {
     console.error(
-      '[Startup] Discord Gateway API HTTPS test failed:',
+      '[Startup] Authenticated Discord Gateway API request failed:',
       error.name,
       error.message
     );
+    throw new Error('Could not reach Discord authenticated Gateway API.', {
+      cause: error
+    });
   }
 
+  const rateLimitHeaders = {
+    limit: gatewayResponse.headers.get('x-ratelimit-limit'),
+    remaining: gatewayResponse.headers.get('x-ratelimit-remaining'),
+    resetAfter: gatewayResponse.headers.get('x-ratelimit-reset-after'),
+    retryAfter: gatewayResponse.headers.get('retry-after'),
+    global: gatewayResponse.headers.get('x-ratelimit-global')
+  };
+
+  const gatewayBody = await gatewayResponse.text();
+  console.log(
+    `[Startup] Authenticated Discord Gateway API: HTTP ${gatewayResponse.status}; rate-limit headers: ${JSON.stringify(rateLimitHeaders)}; response: ${gatewayBody.slice(0, 1000)}`
+  );
+
+  if (!gatewayResponse.ok) {
+    throw new Error(
+      `Discord authenticated Gateway API returned HTTP ${gatewayResponse.status}; refusing to continue Gateway login.`
+    );
+  }
+
+  console.log('[Startup] Authenticated Gateway API accepted the bot token.');
   console.log('[Startup] Attempting Discord Gateway login...');
   const loginStartedAt = Date.now();
   const loginWatchdog = setTimeout(() => {
