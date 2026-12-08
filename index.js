@@ -6826,7 +6826,28 @@ async function startServitor() {
   await initializeDoubleSagaSchema();
   databaseReady = true;
 
-  console.log('[Startup] All database schemas are ready. Attempting Discord Gateway login...');
+  console.log('[Startup] All database schemas are ready.');
+
+  // Check basic HTTPS reachability to Discord's public Gateway endpoint
+  // before asking discord.js to establish its Gateway session.
+  console.log('[Startup] Testing HTTPS access to Discord Gateway API...');
+  try {
+    const gatewayResponse = await fetch('https://discord.com/api/v10/gateway', {
+      signal: AbortSignal.timeout(15000)
+    });
+    const gatewayBody = await gatewayResponse.text();
+    console.log(
+      `[Startup] Discord Gateway API test: HTTP ${gatewayResponse.status}; response: ${gatewayBody.slice(0, 500)}`
+    );
+  } catch (error) {
+    console.error(
+      '[Startup] Discord Gateway API HTTPS test failed:',
+      error.name,
+      error.message
+    );
+  }
+
+  console.log('[Startup] Attempting Discord Gateway login...');
   const loginStartedAt = Date.now();
   const loginWatchdog = setTimeout(() => {
     console.warn(
