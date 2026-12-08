@@ -3930,6 +3930,14 @@ client.on(Events.InteractionCreate, async (interaction) => {
           });
 
           console.log(`[Ping] Response sent successfully for interaction ${interaction.id}.`);
+        } catch (error) {
+          console.error(`[Ping] Response failed for interaction ${interaction.id}:`, {
+            name: error?.name,
+            code: error?.code,
+            status: error?.status,
+            statusText: error?.statusText
+          });
+          throw error;
         } finally {
           clearTimeout(pingReplyWatchdog);
         }
@@ -6746,6 +6754,58 @@ client.on('shardResume', (shardId, replayedEvents) => {
 
 client.on(Events.Error, (error) => {
   console.error('Discord client error:', error);
+});
+
+// ==========================================
+// DISCORD REST DIAGNOSTICS
+// ==========================================
+
+// These listeners observe REST activity without changing request behavior.
+// Never log request paths, URLs, headers, or interaction tokens.
+client.rest.on('rateLimited', (rateLimitData) => {
+  console.warn('[Discord REST] Rate limit encountered:', {
+    method: rateLimitData.method,
+    route: rateLimitData.route,
+    global: rateLimitData.global,
+    scope: rateLimitData.scope,
+    retryAfterMs: rateLimitData.retryAfter,
+    limit: rateLimitData.limit
+  });
+});
+
+client.rest.on('response', (request, response) => {
+  // Interaction callback responses are the important signal for slash commands.
+  // request.path can contain the interaction token, so use it only for filtering.
+  if (
+    typeof request?.path === 'string' &&
+    request.path.includes('/interactions/') &&
+    request.path.includes('/callback')
+  ) {
+    console.log('[Discord REST] Interaction callback response:', {
+      method: request.method,
+      status: response.status,
+      statusText: response.statusText,
+      retries: request.retries
+    });
+  }
+});
+
+client.rest.on('restDebug', (message) => {
+  // REST debug messages are useful for seeing queue and rate-limit waits.
+  // Redact URL-like strings and authorization credentials defensively.
+  const safeMessage = String(message)
+    .replace(/https?:\\/\\/[^\\s]+/gi, '[REDACTED_URL]')
+    .replace(/(Bot|Bearer)\\s+[^\\s]+/gi, '$1 [REDACTED]')
+    .replace(/\\/interactions\\/\\d+\\/[^/\\s]+/g, '/interactions/[ID]/[TOKEN]');
+
+  console.log('[Discord REST Debug]', safeMessage);
+});
+
+client.rest.on('invalidRequestWarning', (warning) => {
+  console.warn('[Discord REST] Invalid request warning:', {
+    count: warning.count,
+    remainingTimeMs: warning.remainingTime
+  });
 });
 
 // ==========================================
