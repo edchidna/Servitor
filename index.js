@@ -6779,26 +6779,57 @@ client.on(Events.Error, (error) => {
 // These listeners observe REST activity without changing request behavior.
 // Never log request paths, URLs, headers, or interaction tokens.
 client.rest.on('rateLimited', (rateLimitData) => {
+  // These fields identify the REST bucket without exposing request URLs or tokens.
   console.warn('[Discord REST] Rate limit encountered:', {
     method: rateLimitData.method,
     route: rateLimitData.route,
     global: rateLimitData.global,
     scope: rateLimitData.scope,
     retryAfterMs: rateLimitData.retryAfter,
-    limit: rateLimitData.limit
+    limit: rateLimitData.limit,
+    bucketHash: rateLimitData.hash,
+    majorParameter: rateLimitData.majorParameter,
+    sublimitTimeoutMs: rateLimitData.sublimitTimeout,
+    timeToResetMs: rateLimitData.timeToReset
   });
 });
 
 client.rest.on('response', (request, response) => {
   // Interaction callback responses are the important signal for slash commands.
   // request.path can contain the interaction token, so use it only for filtering.
-  if (
+  const isInteractionCallback =
     typeof request?.path === 'string' &&
     request.path.includes('/interactions/') &&
-    request.path.includes('/callback')
-  ) {
+    request.path.includes('/callback');
+
+  // Discord's response headers are the best evidence for classifying a 429.
+  // Read only an allowlist of diagnostic headers; never log auth or request headers.
+  if (response.status === 429) {
+    const header = (name) => response.headers?.get(name) ?? null;
+
+    console.warn('[Discord REST] HTTP 429 response details:', {
+      method: request.method,
+      route: request.route,
+      retries: request.retries,
+      headers: {
+        rateLimitBucket: header('x-ratelimit-bucket'),
+        rateLimitLimit: header('x-ratelimit-limit'),
+        rateLimitRemaining: header('x-ratelimit-remaining'),
+        rateLimitReset: header('x-ratelimit-reset'),
+        rateLimitResetAfter: header('x-ratelimit-reset-after'),
+        rateLimitScope: header('x-ratelimit-scope'),
+        rateLimitGlobal: header('x-ratelimit-global'),
+        retryAfter: header('retry-after'),
+        cfRay: header('cf-ray'),
+        server: header('server')
+      }
+    });
+  }
+
+  if (isInteractionCallback) {
     console.log('[Discord REST] Interaction callback response:', {
       method: request.method,
+      route: request.route,
       status: response.status,
       statusText: response.statusText,
       retries: request.retries
