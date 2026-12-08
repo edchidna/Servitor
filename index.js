@@ -6802,7 +6802,23 @@ async function startServitor() {
   await initializeDoubleSagaSchema();
   databaseReady = true;
 
-  await client.login(process.env.DISCORD_TOKEN);
+  console.log('[Startup] All database schemas are ready. Attempting Discord Gateway login...');
+  const loginStartedAt = Date.now();
+  const loginWatchdog = setTimeout(() => {
+    console.warn(
+      `[Startup] client.login is still pending after 30 seconds (elapsed: ${Date.now() - loginStartedAt}ms).`
+    );
+  }, 30_000);
+
+  try {
+    await client.login(process.env.DISCORD_TOKEN);
+    console.log(`[Startup] client.login resolved after ${Date.now() - loginStartedAt}ms.`);
+  } catch (error) {
+    console.error('[Startup] Discord Gateway login failed:', error);
+    throw error;
+  } finally {
+    clearTimeout(loginWatchdog);
+  }
 }
 
 async function closeKeepAliveServer() {
