@@ -802,6 +802,7 @@ const client = new Client({
 let aarRecoveryInterval = null;
 let veteranPromotionInterval = null;
 let shutdownPromise = null;
+let startupInitializationPromise = null;
 let databaseReady = false;
 let shuttingDown = false;
 
@@ -832,6 +833,9 @@ client.once(Events.ClientReady, async (readyClient) => {
   console.log('Waiting for Discord commands...');
 
   // Initialize tenure for existing Iron Wolves members.
+  // Reuse this same full member fetch for the initial Veteran promotion check.
+  const initializedMembersByGuild = new Map();
+
   try {
     const guilds = readyClient.guilds.cache;
 
@@ -841,6 +845,7 @@ client.once(Events.ClientReady, async (readyClient) => {
       );
 
       const members = await guild.members.fetch();
+      initializedMembersByGuild.set(guild.id, members);
 
       await memberDatabase.initializeTenureMembers(
         guild.id,
@@ -910,8 +915,9 @@ client.once(Events.ClientReady, async (readyClient) => {
   // Retry failed review-card updates every 5 minutes.
   aarRecoveryInterval = setInterval(runAarRecovery, 5 * 60 * 1000);
 
-  // Automatic Veteran promotion check.
-  await checkVeteranPromotion();
+  // Automatic Veteran promotion check. Reuse the member collections already
+  // fetched above instead of issuing a second full Guild Members request.
+  await checkVeteranPromotion(initializedMembersByGuild);
 
   // Repeat the check every 24 hours.
   veteranPromotionInterval = setInterval(checkVeteranPromotion, 24 * 60 * 60 * 1000);
@@ -6749,10 +6755,13 @@ client.on(Events.Error, (error) => {
 const VETERAN_ROLE_ID = '1570673903364476928';
 const VETERAN_TENURE_DAYS = 28;
 
-async function checkVeteranPromotion() {
+async function checkVeteranPromotion(initializedMembersByGuild = null) {
   try {
     for (const guild of client.guilds.cache.values()) {
-      const members = await guild.members.fetch();
+      // Reuse the member collection fetched during ClientReady when available.
+      // Scheduled daily checks still fetch a fresh collection.
+      const members = initializedMembersByGuild?.get(guild.id) ||
+        await guild.members.fetch();
 
       for (const member of members.values()) {
         if (member.user.bot) continue;
@@ -6818,60 +6827,39 @@ async function startServitor() {
   }
 
   // Database readiness is a hard startup prerequisite. Do not accept Discord
-  // interactions until every feature schema is available.
-  await database.initializeDatabase();
-  await initializeCoreSchema();
-  await initializeTrialSchema();
-  await initializeHonorSchema();
-  await initializeDoubleSagaSchema();
-  databaseReady = true;
+  // interactions until every feature schema is available. Keep this phase
+  // separate so shutdown can wait for in-flight initialization before closing
+  // the database, without waiting for a potentially pending Gateway login.
+  startupInitializationPromise = (async () => {
+    await database.initializeDatabase();
+    if (shuttingDown) return false;
+
+    await initializeCoreSchema();
+    if (shuttingDown) return false;
+
+    await initializeTrialSchema();
+    if (shuttingDown) return false;
+
+    await initializeHonorSchema();
+    if (shuttingDown) return false;
+
+    await initializeDoubleSagaSchema();
+    if (shuttingDown) return false;
+
+    databaseReady = true;
+    return true;
+  })();
+
+  const initialized = await startupInitializationPromise;
+  if (!initialized || shuttingDown) {
+    console.log('[Startup] Initialization stopped because Servitor is shutting down.');
+    return;
+  }
 
   console.log('[Startup] All database schemas are ready.');
-
-  // Test the authenticated Gateway API before discord.js attempts its login.
-  // Never log the bot token or the Authorization header.
-  console.log('[Startup] Testing authenticated access to Discord Gateway API...');
-  let gatewayResponse;
-
-  try {
-    gatewayResponse = await fetch('https://discord.com/api/v10/gateway/bot', {
-      method: 'GET',
-      headers: {
-        Authorization: `Bot ${process.env.DISCORD_TOKEN}`
-      },
-      signal: AbortSignal.timeout(15000)
-    });
-  } catch (error) {
-    console.error(
-      '[Startup] Authenticated Discord Gateway API request failed:',
-      error.name,
-      error.message
-    );
-    throw new Error('Could not reach Discord authenticated Gateway API.', {
-      cause: error
-    });
-  }
-
-  const rateLimitHeaders = {
-    limit: gatewayResponse.headers.get('x-ratelimit-limit'),
-    remaining: gatewayResponse.headers.get('x-ratelimit-remaining'),
-    resetAfter: gatewayResponse.headers.get('x-ratelimit-reset-after'),
-    retryAfter: gatewayResponse.headers.get('retry-after'),
-    global: gatewayResponse.headers.get('x-ratelimit-global')
-  };
-
-  const gatewayBody = await gatewayResponse.text();
-  console.log(
-    `[Startup] Authenticated Discord Gateway API: HTTP ${gatewayResponse.status}; rate-limit headers: ${JSON.stringify(rateLimitHeaders)}; response: ${gatewayBody.slice(0, 1000)}`
-  );
-
-  if (!gatewayResponse.ok) {
-    throw new Error(
-      `Discord authenticated Gateway API returned HTTP ${gatewayResponse.status}; refusing to continue Gateway login.`
-    );
-  }
-
-  console.log('[Startup] Authenticated Gateway API accepted the bot token.');
+  // discord.js manages Gateway connection and reconnection. Do not make a
+  // separate REST preflight request here: a rate-limited diagnostic request
+  // must never prevent the actual Gateway client from connecting.
   console.log('[Startup] Attempting Discord Gateway login...');
   const loginStartedAt = Date.now();
   const loginWatchdog = setTimeout(() => {
@@ -6924,6 +6912,17 @@ function shutdownServitor(signal) {
       console.error('Discord client shutdown failed:', error);
     }
 
+    // If shutdown arrived while a schema initialization request was in flight,
+    // let that request finish and its cancellation check run before closing DB.
+    if (startupInitializationPromise) {
+      try {
+        await startupInitializationPromise;
+      } catch (error) {
+        shutdownErrors.push(error);
+        console.error('Database initialization during shutdown failed:', error);
+      }
+    }
+
     try {
       await database.closeDatabase();
     } catch (error) {
@@ -6954,6 +6953,13 @@ process.once('SIGTERM', () => {
 });
 
 startServitor().catch(async error => {
+  // A SIGINT/SIGTERM shutdown owns resource cleanup. In particular, do not
+  // start a second cleanup sequence if client.login rejects during destroy().
+  if (shuttingDown) {
+    console.log('[Startup] Startup ended during an intentional shutdown.');
+    return;
+  }
+
   console.error('Servitor startup failed:', error);
   try {
     await client.destroy();
