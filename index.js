@@ -6714,6 +6714,30 @@ await ordealDatabase.attachReviewMessage(submissionId, reviewMessage.id);
 // ERROR HANDLING
 // ==========================================
 
+client.on('debug', (message) => {
+  console.log('[Discord Gateway Debug]', message);
+});
+
+client.on('shardReady', (shardId) => {
+  console.log(`[Discord Gateway] Shard ${shardId} ready.`);
+});
+
+client.on('shardReconnecting', (shardId) => {
+  console.warn(`[Discord Gateway] Shard ${shardId} reconnecting.`);
+});
+
+client.on('shardDisconnect', (event, shardId) => {
+  console.warn(`[Discord Gateway] Shard ${shardId} disconnected:`, event);
+});
+
+client.on('shardError', (error, shardId) => {
+  console.error(`[Discord Gateway] Shard ${shardId} error:`, error);
+});
+
+client.on('shardResume', (shardId, replayedEvents) => {
+  console.log(`[Discord Gateway] Shard ${shardId} resumed; replayed ${replayedEvents} events.`);
+});
+
 client.on(Events.Error, (error) => {
   console.error('Discord client error:', error);
 });
