@@ -3203,6 +3203,15 @@ client.on(
 // INTERACTION HANDLER
 // ==========================================
 
+// Discord rate limits must not trigger an immediate second interaction response.
+function isDiscordRateLimitError(error) {
+  return (
+    Number(error?.status) === 429 ||
+    Number(error?.statusCode) === 429 ||
+    Number(error?.httpStatus) === 429
+  );
+}
+
 client.on(Events.InteractionCreate, async (interaction) => {
   console.log(
     `[Interaction Received] id=${interaction.id} type=${interaction.type} command=${interaction.commandName || 'n/a'} customId=${interaction.customId || 'n/a'}`
@@ -6701,6 +6710,13 @@ await ordealDatabase.attachReviewMessage(submissionId, reviewMessage.id);
   } catch (error) {
 
     console.error('Interaction error:', error);
+
+    if (isDiscordRateLimitError(error)) {
+      console.warn(
+        'Discord returned HTTP 429 while processing this interaction; skipping the fallback interaction response to avoid another rate-limited request.'
+      );
+      return;
+    }
 
     if (error?.code === 10062) {
       console.warn(
