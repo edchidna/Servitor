@@ -3911,12 +3911,22 @@ client.on(Events.InteractionCreate, async (interaction) => {
       if (interaction.commandName === 'ping') {
         console.log(`[Ping] Handler reached for interaction ${interaction.id}. Attempting response.`);
 
-        await interaction.reply({
-          content: 'Pong! Space Marine 2 AAR Bot is working.',
-          flags: MessageFlags.Ephemeral
-        });
+        const pingReplyWatchdog = setTimeout(() => {
+          console.warn(
+            `[Ping] interaction.reply is still pending after 10 seconds for interaction ${interaction.id}.`
+          );
+        }, 10_000);
 
-        console.log(`[Ping] Response sent successfully for interaction ${interaction.id}.`);
+        try {
+          await interaction.reply({
+            content: 'Pong! Space Marine 2 AAR Bot is working.',
+            flags: MessageFlags.Ephemeral
+          });
+
+          console.log(`[Ping] Response sent successfully for interaction ${interaction.id}.`);
+        } finally {
+          clearTimeout(pingReplyWatchdog);
+        }
 
         return;
       }
