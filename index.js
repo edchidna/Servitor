@@ -8,6 +8,7 @@ const { Resvg } = require('@resvg/resvg-js');
 const { refreshLeaderboard } = require('./leaderboard');
 const trial = require('./trial');
 const honor = require('./honor');
+const keep_alive = require('./keep_alive.js');
 
 const {
   Client,
